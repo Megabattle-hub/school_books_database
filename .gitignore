@@ -1,0 +1,10 @@
+# Compiled artifacts
+/main
+/main.exe
+*.o
+*.obj
+
+# SQLite temporary files
+*.db-journal
+*.db-wal
+*.db-shm
