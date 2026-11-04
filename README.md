@@ -9,7 +9,22 @@
 ## Описание
 *TODO*
 
+## Зависимости и запуск базы данных
 
+### Установка зависимостей(Linux arch, Linux ubuntu/debian):
+```sudo pacman -S sqlite3```
+
+```sudo apt-get install libsqlite3-dev```
+
+### Установка зависимостей(Windows 10/11):
+
+требуется скачать файлы `sqlite3.h` и `sqlite3.c` с [официального сайта SQLite](https://www.sqlite.org/download.html)
+
+### Сборка и запуск:
+  ```
+     g++ main.cpp -o main -lsqlite3
+     ./main
+  ```
 ## Распределение обязанностей:
 1. Артём Янчев - фронт
 2. Вдовин Матвей - база
