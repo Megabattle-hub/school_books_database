@@ -1,37 +1,38 @@
 #include <iostream>
+#include <limits>
 #include <sqlite3.h>
 #include <string>
 
-// Функция-колбэк для обработки результатов SELECT (поиска/вывода данных)
-static int callback(void* NotUsed, int argc, char** argv, char** azColName) {
-    for (int i = 0; i < argc; i++) {
-        std::cout << azColName[i] << ": " << (argv[i] ? argv[i] : "NULL") << "\n";
+// функция для безопасногочтения целых чисел с валидацией
+int getValidatedInt(const std::string& prompt, int minVal = 1, int maxVal = 1000000) {
+    int value;
+    while (true) {
+        std::cout << prompt;
+        if (std::cin >> value && value >= minVal && value <= maxVal) {
+            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+            return value;
+        }
+        std::cout << "Ошибка! Введите целое число от " << minVal << " до " << maxVal << ".\n";
+        std::cin.clear();
+        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
     }
-    std::cout << "\n";
-    return 0;
 }
 
-// Функция для выполнения SQL-запросов
-void executeSQL(sqlite3* db, const std::string& sql) {
-    char* errMsg = nullptr;
-    int rc = sqlite3_exec(db, sql.c_str(), callback, 0, &errMsg);
-    
-    if (rc != SQLITE_OK) {
-        std::cerr << "Ошибка SQL: " << errMsg << "\n";
-        sqlite3_free(errMsg);
+//чтения непустых строк
+std::string getValidatedString(const std::string& prompt) {
+    std::string input;
+    while (true) {
+        std::cout << prompt;
+        std::getline(std::cin, input);
+        if (!input.empty() && input.find_first_not_of(" \t\r\n") != std::string::npos) {
+            return input;
+        }
+        std::cout << "Ошибка! Поле не может быть пустым.\n";
     }
 }
-void showMenu() {
-    std::cout << "Меню:\n";
-    std::cout << "1. Добавить учебник\n";
-    std::cout << "2. Показать все учебники\n";
-    std::cout << "3. Найти учебник по названию\n";
-    std::cout << "4. Удалить учебник по ID\n";
-    std::cout << "5. Выход\n";
-    std::cout << "Выберите действие: ";
-}
+
 void createTable(sqlite3* db) {
-    std::string createTableSQL = 
+    const char* sql = 
         "CREATE TABLE IF NOT EXISTS Books ("
         "ID INTEGER PRIMARY KEY AUTOINCREMENT,"
         "Title TEXT NOT NULL,"
@@ -39,87 +40,174 @@ void createTable(sqlite3* db) {
         "Grade INTEGER NOT NULL,"
         "Subject TEXT NOT NULL);";
     
-    executeSQL(db, createTableSQL);
-}
-void addBook(sqlite3* db) {
-    std::string title, author, subject;
-    int grade;
-
-    std::cout << "Введите название учебника: ";
-    std::getline(std::cin, title);
-    std::cout << "Введите автора учебника: ";
-    std::getline(std::cin, author);
-    std::cout << "Введите класс (число): ";
-    std::cin >> grade;
-    std::cin.ignore(); // Очистка буфера ввода
-    std::cout << "Введите предмет: ";
-    std::getline(std::cin, subject);
-
-    std::string insertSQL = 
-        "INSERT INTO Books (Title, Author, Grade, Subject) VALUES ('" +
-        title + "', '" + author + "', " + std::to_string(grade) + ", '" + subject + "');";
-    
-    executeSQL(db, insertSQL);
-}
-void showAllBooks(sqlite3* db) {
-    std::string selectSQL = "SELECT * FROM Books;";
-    executeSQL(db, selectSQL);
-}
-void findBookByTitle(sqlite3* db) {
-    std::string title;
-    std::cout << "Введите название учебника для поиска: ";
-    std::getline(std::cin, title);
-    std::string selectSQL = "SELECT * FROM Books WHERE Title = '" + title + "';";
-    executeSQL(db, selectSQL);
-}
-void deleteBookByID(sqlite3* db) {
-    int id;
-    std::cout << "Введите ID учебника для удаления: ";
-    std::cin >> id;
-    std::cin.ignore();
-    std::string deleteSQL = "DELETE FROM Books WHERE ID = " + std::to_string(id) + ";";
-    executeSQL(db, deleteSQL);
-}
-void closeDatabase(sqlite3* db) {
-    sqlite3_close(db);
-    std::cout << "База данных закрыта\n";
-}
-int main() {
-    sqlite3* db;
-    int rc;
-    bool running = true;
-    rc = sqlite3_open("school_books.db", &db);
-    if (rc) {
-        std::cerr << "Не удалось открыть БД: " << sqlite3_errmsg(db) << "\n";
-        return 1;
-    } else {
-        std::cout << "База данных успешно открыта\n\n";
+    char* errMsg = nullptr;
+    if (sqlite3_exec(db, sql, nullptr, nullptr, &errMsg) != SQLITE_OK) {
+        std::cerr << "Ошибка создания таблицы: " << errMsg << "\n";
+        sqlite3_free(errMsg);
     }
-    while(running) {
-        showMenu();
-        int choice;
-        std::cin >> choice;
-        std::cin.ignore(); // Очистка буфера ввода
-        switch (choice) {
-            case 1:
-                addBook(db);
-                break;
-            case 2:
-                showAllBooks(db);
-                break;
-            case 3:
-                findBookByTitle(db);
-                break;
-            case 4:
-                deleteBookByID(db);
-                break;
-            case 5:
-                running = false;
-                break;
-            default:
-                std::cout << "Неверный выбор. Попробуйте снова.\n";
+}
+ 
+
+void addBook(sqlite3* db) {
+    std::string title = getValidatedString("Введите название учебника: ");
+    std::string author = getValidatedString("Введите автора учебника: ");
+    int grade = getValidatedInt("Введите класс (от 1 до 11): ", 1, 11);
+    std::string subject = getValidatedString("Введите предмет: ");
+
+    const char* sql = "INSERT INTO Books (Title, Author, Grade, Subject) VALUES (?, ?, ?, ?);";
+    sqlite3_stmt* stmt = nullptr;
+
+    // 1. Компилируем SQL-запрос
+    if (sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
+        std::cerr << "Ошибка подготовки запроса: " << sqlite3_errmsg(db) << "\n";
+        return;
+    }
+
+    // 2. Привязываем (биндим) значения к знакам вопроса '?' (индексация с 1)
+    sqlite3_bind_text(stmt, 1, title.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(stmt, 2, author.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_int(stmt, 3, grade);
+    sqlite3_bind_text(stmt, 4, subject.c_str(), -1, SQLITE_TRANSIENT);
+
+    // 3. Выполняем запрос
+    if (sqlite3_step(stmt) != SQLITE_DONE) {
+        std::cerr << "Ошибка добавления записи: " << sqlite3_errmsg(db) << "\n";
+    } else {
+        std::cout << "Учебник успешно добавлен!\n";
+    }
+
+    // 4. Освобождаем память
+    sqlite3_finalize(stmt);
+}
+
+void showAllBooks(sqlite3* db) {
+    const char* sql = "SELECT ID, Title, Author, Grade, Subject FROM Books;";
+    sqlite3_stmt* stmt = nullptr;
+
+    if (sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
+        std::cerr << "Ошибка подготовки запроса: " << sqlite3_errmsg(db) << "\n";
+        return;
+    }
+
+    bool found = false;
+    std::cout << "\n--- Список всех учебников ---\n";
+    // Читаем строки по одной, пока sqlite3_step возвращает SQLITE_ROW
+    while (sqlite3_step(stmt) == SQLITE_ROW) {
+        found = true;
+        int id = sqlite3_column_int(stmt, 0);
+        const unsigned char* title = sqlite3_column_text(stmt, 1);
+        const unsigned char* author = sqlite3_column_text(stmt, 2);
+        int grade = sqlite3_column_int(stmt, 3);
+        const unsigned char* subject = sqlite3_column_text(stmt, 4);
+
+        std::cout << "ID: " << id 
+                  << " | Название: " << (title ? reinterpret_cast<const char*>(title) : "NULL")
+                  << " | Автор: " << (author ? reinterpret_cast<const char*>(author) : "NULL")
+                  << " | Класс: " << grade
+                  << " | Предмет: " << (subject ? reinterpret_cast<const char*>(subject) : "NULL") << "\n";
+    }
+
+    if (!found) {
+        std::cout << "База данных пуста.\n";
+    }
+    std::cout << "-----------------------------\n\n";
+
+    sqlite3_finalize(stmt);
+}
+
+void findBookByTitle(sqlite3* db) {
+    std::string title = getValidatedString("Введите название учебника для поиска: ");
+
+    const char* sql = "SELECT ID, Title, Author, Grade, Subject FROM Books WHERE Title = ?;";
+    sqlite3_stmt* stmt = nullptr;
+
+    if (sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
+        std::cerr << "Ошибка подготовки запроса: " << sqlite3_errmsg(db) << "\n";
+        return;
+    }
+
+    sqlite3_bind_text(stmt, 1, title.c_str(), -1, SQLITE_TRANSIENT);
+
+    bool found = false;
+    while (sqlite3_step(stmt) == SQLITE_ROW) {
+        found = true;
+        std::cout << "\nНайдено:\n"
+                  << "ID: " << sqlite3_column_int(stmt, 0) << "\n"
+                  << "Название: " << sqlite3_column_text(stmt, 1) << "\n"
+                  << "Автор: " << sqlite3_column_text(stmt, 2) << "\n"
+                  << "Класс: " << sqlite3_column_int(stmt, 3) << "\n"
+                  << "Предмет: " << sqlite3_column_text(stmt, 4) << "\n\n";
+    }
+
+    if (!found) {
+        std::cout << "Учебник с таким названием не найден.\n";
+    }
+
+    sqlite3_finalize(stmt);
+}
+
+void deleteBookByID(sqlite3* db) {
+    int id = getValidatedInt("Введите ID учебника для удаления: ", 1);
+
+    const char* sql = "DELETE FROM Books WHERE ID = ?;";
+    sqlite3_stmt* stmt = nullptr;
+
+    if (sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
+        std::cerr << "Ошибка подготовки запроса: " << sqlite3_errmsg(db) << "\n";
+        return;
+    }
+
+    sqlite3_bind_int(stmt, 1, id);
+
+    if (sqlite3_step(stmt) != SQLITE_DONE) {
+        std::cerr << "Ошибка удаления: " << sqlite3_errmsg(db) << "\n";
+    } else {
+        // Проверяем, была ли реально удалена хотя бы одна строка
+        if (sqlite3_changes(db) > 0) {
+            std::cout << "Учебник с ID " << id << " успешно удален.\n";
+        } else {
+            std::cout << "Учебник с ID " << id << " не найден.\n";
         }
     }
-    closeDatabase(db);
+
+    sqlite3_finalize(stmt);
+}
+
+void showMenu() {
+    std::cout << "Меню:\n"
+              << "1. Добавить учебник\n"
+              << "2. Показать все учебники\n"
+              << "3. Найти учебник по названию\n"
+              << "4. Удалить учебник по ID\n"
+              << "5. Выход\n";
+}
+
+int main() {
+    sqlite3* db = nullptr;
+    if (sqlite3_open("school_books.db", &db) != SQLITE_OK) {
+        std::cerr << "Не удалось открыть БД: " << sqlite3_errmsg(db) << "\n";
+        return 1;
+    }
+    std::cout << "База данных успешно открыта\n\n";
+
+    // Обязательно создаем таблицу при запуске
+    createTable(db);
+
+    bool running = true;
+    while (running) {
+        showMenu();
+        int choice = getValidatedInt("Выберите действие: ", 1, 5);
+
+        switch (choice) {
+            case 1: addBook(db); break;
+            case 2: showAllBooks(db); break;
+            case 3: findBookByTitle(db); break;
+            case 4: deleteBookByID(db); break;
+            case 5: running = false; break;
+        }
+    }
+
+    sqlite3_close(db);
+    std::cout << "База данных закрыта\n";
     return 0;
 }
