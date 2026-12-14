@@ -39,6 +39,7 @@ void createTable(sqlite3* db) {
         "Author TEXT NOT NULL,"
         "Grade INTEGER NOT NULL,"
         "Subject TEXT NOT NULL,"
+        "Year INTEGER NOT NULL,"
         "ISBN TEXT NOT NULL UNIQUE"
         ");";
     char* errMsg = nullptr;
@@ -54,8 +55,9 @@ void addBook(sqlite3* db) {
     std::string author = getValidatedString("Введите автора учебника: ");
     int grade = getValidatedInt("Введите класс (от 1 до 11): ", 1, 11);
     std::string subject = getValidatedString("Введите предмет: ");
+    int year = getValidatedInt("Введите год издания: ", 1900, 2100);
     std::string isbn = getValidatedString("Введите ISBN (уникальный): ");
-    const char* sql = "INSERT INTO Books (Title, Author, Grade, Subject, ISBN) VALUES (?, ?, ?, ?, ?);";
+    const char* sql = "INSERT INTO Books (Title, Author, Grade, Subject, Year, ISBN) VALUES (?, ?, ?, ?, ?, ?);";
     sqlite3_stmt* stmt = nullptr;
 
     // 1. Компилируем SQL-запрос
@@ -69,7 +71,8 @@ void addBook(sqlite3* db) {
     sqlite3_bind_text(stmt, 2, author.c_str(), -1, SQLITE_TRANSIENT);
     sqlite3_bind_int(stmt, 3, grade);
     sqlite3_bind_text(stmt, 4, subject.c_str(), -1, SQLITE_TRANSIENT);
-    sqlite3_bind_text(stmt, 5, isbn.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_int(stmt, 5, year);
+    sqlite3_bind_text(stmt, 6, isbn.c_str(), -1, SQLITE_TRANSIENT);
     // 3. Выполняем запрос
     if (sqlite3_step(stmt) != SQLITE_DONE) {
         std::cerr << "Ошибка добавления записи: " << sqlite3_errmsg(db) << "\n";
@@ -80,7 +83,7 @@ void addBook(sqlite3* db) {
 }
 
 void showAllBooks(sqlite3* db) {
-    const char* sql = "SELECT ID, Title, Author, Grade, Subject, ISBN FROM Books;";
+    const char* sql = "SELECT ID, Title, Author, Grade, Subject, Year, ISBN FROM Books;";
     sqlite3_stmt* stmt = nullptr;
 
     if (sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
@@ -98,12 +101,14 @@ void showAllBooks(sqlite3* db) {
         const unsigned char* author = sqlite3_column_text(stmt, 2);
         int grade = sqlite3_column_int(stmt, 3);
         const unsigned char* subject = sqlite3_column_text(stmt, 4);
-        const unsigned char* isbn = sqlite3_column_text(stmt, 5);
+        int year = sqlite3_column_int(stmt, 5);
+        const unsigned char* isbn = sqlite3_column_text(stmt, 6);
         std::cout << "ID: " << id 
                   << " | Название: " << (title ? reinterpret_cast<const char*>(title) : "NULL")
                   << " | Автор: " << (author ? reinterpret_cast<const char*>(author) : "NULL")
                   << " | Класс: " << grade
                   << " | Предмет: " << (subject ? reinterpret_cast<const char*>(subject) : "NULL")
+                  << " | Год издания: " << year
                   << " | ISBN: " << (isbn ? reinterpret_cast<const char*>(isbn) : "NULL") << "\n";
     }
 
@@ -116,18 +121,15 @@ void showAllBooks(sqlite3* db) {
 }
 
 void findBookByTitle(sqlite3* db) {
-    std::string title = getValidatedString("Введите название учебника для поиска: ");
-
-    const char* sql = "SELECT ID, Title, Author, Grade, Subject, ISBN FROM Books WHERE Title = ?;";
+    std::string title = getValidatedString("Введите часть названия учебника для поиска: ");
+    const char* sql = "SELECT ID, Title, Author, Grade, Subject, Year, ISBN FROM Books WHERE Title LIKE ?;";
     sqlite3_stmt* stmt = nullptr;
-
     if (sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
         std::cerr << "Ошибка подготовки запроса: " << sqlite3_errmsg(db) << "\n";
         return;
     }
-
-    sqlite3_bind_text(stmt, 1, title.c_str(), -1, SQLITE_TRANSIENT);
-
+    std::string searchPattern = "%" + title + "%";
+    sqlite3_bind_text(stmt, 1, searchPattern.c_str(), -1, SQLITE_TRANSIENT);
     bool found = false;
     while (sqlite3_step(stmt) == SQLITE_ROW) {
         found = true;
@@ -137,19 +139,18 @@ void findBookByTitle(sqlite3* db) {
                   << "Автор: " << sqlite3_column_text(stmt, 2) << "\n"
                   << "Класс: " << sqlite3_column_int(stmt, 3) << "\n"
                   << "Предмет: " << sqlite3_column_text(stmt, 4) << "\n"
-                  << "ISBN: " << sqlite3_column_text(stmt, 5) << "\n\n";
+                  << "Год издания: " << sqlite3_column_int(stmt, 5) << "\n"
+                  << "ISBN: " << sqlite3_column_text(stmt, 6) << "\n\n";
     }
-
     if (!found) {
         std::cout << "Учебник с таким названием не найден.\n";
     }
-
     sqlite3_finalize(stmt);
 }
 void findBookByISBN(sqlite3* db) {
     std::string isbn = getValidatedString("Введите ISBN учебника для поиска: ");
 
-    const char* sql = "SELECT ID, Title, Author, Grade, Subject, ISBN FROM Books WHERE ISBN = ?;";
+    const char* sql = "SELECT ID, Title, Author, Grade, Subject, Year, ISBN FROM Books WHERE ISBN = ?;";
     sqlite3_stmt* stmt = nullptr;
 
     if (sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
@@ -168,11 +169,40 @@ void findBookByISBN(sqlite3* db) {
                   << "Автор: " << sqlite3_column_text(stmt, 2) << "\n"
                   << "Класс: " << sqlite3_column_int(stmt, 3) << "\n"
                   << "Предмет: " << sqlite3_column_text(stmt, 4) << "\n"
-                  << "ISBN: " << sqlite3_column_text(stmt, 5) << "\n\n";
+                  << "Год издания: " << sqlite3_column_int(stmt, 5) << "\n"
+                  << "ISBN: " << sqlite3_column_text(stmt, 6) << "\n\n";
     }
 
     if (!found) {
         std::cout << "Учебник с таким ISBN не найден.\n";
+    }
+
+    sqlite3_finalize(stmt);
+}
+void findBookByID(sqlite3* db) {
+    int id = getValidatedInt("Введите ID учебника для поиска: ", 1);
+
+    const char* sql = "SELECT ID, Title, Author, Grade, Subject, Year, ISBN FROM Books WHERE ID = ?;";
+    sqlite3_stmt* stmt = nullptr;
+
+    if (sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
+        std::cerr << "Ошибка подготовки запроса: " << sqlite3_errmsg(db) << "\n";
+        return;
+    }
+
+    sqlite3_bind_int(stmt, 1, id);
+
+    if (sqlite3_step(stmt) == SQLITE_ROW) {
+        std::cout << "\nНайдено:\n"
+                  << "ID: " << sqlite3_column_int(stmt, 0) << "\n"
+                  << "Название: " << sqlite3_column_text(stmt, 1) << "\n"
+                  << "Автор: " << sqlite3_column_text(stmt, 2) << "\n"
+                  << "Класс: " << sqlite3_column_int(stmt, 3) << "\n"
+                  << "Предмет: " << sqlite3_column_text(stmt, 4) << "\n"
+                  << "Год издания: " << sqlite3_column_int(stmt, 5) << "\n"
+                  << "ISBN: " << sqlite3_column_text(stmt, 6) << "\n\n";
+    } else {
+        std::cout << "Учебник с таким ID не найден.\n";
     }
 
     sqlite3_finalize(stmt);
@@ -203,15 +233,27 @@ void deleteBookByID(sqlite3* db) {
 
     sqlite3_finalize(stmt);
 }
+void deleteAllBooks(sqlite3* db) {
+    const char* sql = "DELETE FROM Books;";
+    char* errMsg = nullptr;
 
+    if (sqlite3_exec(db, sql, nullptr, nullptr, &errMsg) != SQLITE_OK) {
+        std::cerr << "Ошибка удаления всех записей: " << errMsg << "\n";
+        sqlite3_free(errMsg);
+    } else {
+        std::cout << "Все учебники успешно удалены.\n";
+    }
+}
 void showMenu() {
     std::cout << "Меню:\n"
               << "1. Добавить учебник\n"
               << "2. Показать все учебники\n"
               << "3. Найти учебник по названию\n"
               << "4. Найти учебник по ISBN\n"
-              << "5. Удалить учебник по ID\n"
-              << "6. Выход\n";
+              << "5. Найти учебник по ID\n"
+              << "6. Удалить учебник по ID\n"
+              << "7. Удалить все учебники\n"
+              << "8. Выход\n";
 }
 
 int main() {
@@ -228,15 +270,17 @@ int main() {
     bool running = true;
     while (running) {
         showMenu();
-        int choice = getValidatedInt("Выберите действие: ", 1, 5);
+        int choice = getValidatedInt("Выберите действие: ", 1, 8);
 
         switch (choice) {
             case 1: addBook(db); break;
             case 2: showAllBooks(db); break;
             case 3: findBookByTitle(db); break;
             case 4: findBookByISBN(db); break;
-            case 5: deleteBookByID(db); break;
-            case 6: running = false; break;
+            case 5: findBookByID(db); break;
+            case 6: deleteBookByID(db); break;
+            case 7: deleteAllBooks(db); break;
+            case 8: running = false; break;
         }
     }
 
