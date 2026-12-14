@@ -38,8 +38,9 @@ void createTable(sqlite3* db) {
         "Title TEXT NOT NULL,"
         "Author TEXT NOT NULL,"
         "Grade INTEGER NOT NULL,"
-        "Subject TEXT NOT NULL);";
-    
+        "Subject TEXT NOT NULL,"
+        "ISBN TEXT NOT NULL UNIQUE"
+        ");";
     char* errMsg = nullptr;
     if (sqlite3_exec(db, sql, nullptr, nullptr, &errMsg) != SQLITE_OK) {
         std::cerr << "Ошибка создания таблицы: " << errMsg << "\n";
@@ -53,8 +54,8 @@ void addBook(sqlite3* db) {
     std::string author = getValidatedString("Введите автора учебника: ");
     int grade = getValidatedInt("Введите класс (от 1 до 11): ", 1, 11);
     std::string subject = getValidatedString("Введите предмет: ");
-
-    const char* sql = "INSERT INTO Books (Title, Author, Grade, Subject) VALUES (?, ?, ?, ?);";
+    std::string isbn = getValidatedString("Введите ISBN (уникальный): ");
+    const char* sql = "INSERT INTO Books (Title, Author, Grade, Subject, ISBN) VALUES (?, ?, ?, ?, ?);";
     sqlite3_stmt* stmt = nullptr;
 
     // 1. Компилируем SQL-запрос
@@ -63,25 +64,23 @@ void addBook(sqlite3* db) {
         return;
     }
 
-    // 2. Привязываем (биндим) значения к знакам вопроса '?' (индексация с 1)
+    // 2. Привязываем значения к знакам вопроса '?'
     sqlite3_bind_text(stmt, 1, title.c_str(), -1, SQLITE_TRANSIENT);
     sqlite3_bind_text(stmt, 2, author.c_str(), -1, SQLITE_TRANSIENT);
     sqlite3_bind_int(stmt, 3, grade);
     sqlite3_bind_text(stmt, 4, subject.c_str(), -1, SQLITE_TRANSIENT);
-
+    sqlite3_bind_text(stmt, 5, isbn.c_str(), -1, SQLITE_TRANSIENT);
     // 3. Выполняем запрос
     if (sqlite3_step(stmt) != SQLITE_DONE) {
         std::cerr << "Ошибка добавления записи: " << sqlite3_errmsg(db) << "\n";
     } else {
         std::cout << "Учебник успешно добавлен!\n";
     }
-
-    // 4. Освобождаем память
     sqlite3_finalize(stmt);
 }
 
 void showAllBooks(sqlite3* db) {
-    const char* sql = "SELECT ID, Title, Author, Grade, Subject FROM Books;";
+    const char* sql = "SELECT ID, Title, Author, Grade, Subject, ISBN FROM Books;";
     sqlite3_stmt* stmt = nullptr;
 
     if (sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
@@ -99,12 +98,13 @@ void showAllBooks(sqlite3* db) {
         const unsigned char* author = sqlite3_column_text(stmt, 2);
         int grade = sqlite3_column_int(stmt, 3);
         const unsigned char* subject = sqlite3_column_text(stmt, 4);
-
+        const unsigned char* isbn = sqlite3_column_text(stmt, 5);
         std::cout << "ID: " << id 
                   << " | Название: " << (title ? reinterpret_cast<const char*>(title) : "NULL")
                   << " | Автор: " << (author ? reinterpret_cast<const char*>(author) : "NULL")
                   << " | Класс: " << grade
-                  << " | Предмет: " << (subject ? reinterpret_cast<const char*>(subject) : "NULL") << "\n";
+                  << " | Предмет: " << (subject ? reinterpret_cast<const char*>(subject) : "NULL")
+                  << " | ISBN: " << (isbn ? reinterpret_cast<const char*>(isbn) : "NULL") << "\n";
     }
 
     if (!found) {
@@ -118,7 +118,7 @@ void showAllBooks(sqlite3* db) {
 void findBookByTitle(sqlite3* db) {
     std::string title = getValidatedString("Введите название учебника для поиска: ");
 
-    const char* sql = "SELECT ID, Title, Author, Grade, Subject FROM Books WHERE Title = ?;";
+    const char* sql = "SELECT ID, Title, Author, Grade, Subject, ISBN FROM Books WHERE Title = ?;";
     sqlite3_stmt* stmt = nullptr;
 
     if (sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
@@ -136,7 +136,8 @@ void findBookByTitle(sqlite3* db) {
                   << "Название: " << sqlite3_column_text(stmt, 1) << "\n"
                   << "Автор: " << sqlite3_column_text(stmt, 2) << "\n"
                   << "Класс: " << sqlite3_column_int(stmt, 3) << "\n"
-                  << "Предмет: " << sqlite3_column_text(stmt, 4) << "\n\n";
+                  << "Предмет: " << sqlite3_column_text(stmt, 4) << "\n"
+                  << "ISBN: " << sqlite3_column_text(stmt, 5) << "\n\n";
     }
 
     if (!found) {
@@ -145,7 +146,37 @@ void findBookByTitle(sqlite3* db) {
 
     sqlite3_finalize(stmt);
 }
+void findBookByISBN(sqlite3* db) {
+    std::string isbn = getValidatedString("Введите ISBN учебника для поиска: ");
 
+    const char* sql = "SELECT ID, Title, Author, Grade, Subject, ISBN FROM Books WHERE ISBN = ?;";
+    sqlite3_stmt* stmt = nullptr;
+
+    if (sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
+        std::cerr << "Ошибка подготовки запроса: " << sqlite3_errmsg(db) << "\n";
+        return;
+    }
+
+    sqlite3_bind_text(stmt, 1, isbn.c_str(), -1, SQLITE_TRANSIENT);
+
+    bool found = false;
+    while (sqlite3_step(stmt) == SQLITE_ROW) {
+        found = true;
+        std::cout << "\nНайдено:\n"
+                  << "ID: " << sqlite3_column_int(stmt, 0) << "\n"
+                  << "Название: " << sqlite3_column_text(stmt, 1) << "\n"
+                  << "Автор: " << sqlite3_column_text(stmt, 2) << "\n"
+                  << "Класс: " << sqlite3_column_int(stmt, 3) << "\n"
+                  << "Предмет: " << sqlite3_column_text(stmt, 4) << "\n"
+                  << "ISBN: " << sqlite3_column_text(stmt, 5) << "\n\n";
+    }
+
+    if (!found) {
+        std::cout << "Учебник с таким ISBN не найден.\n";
+    }
+
+    sqlite3_finalize(stmt);
+}
 void deleteBookByID(sqlite3* db) {
     int id = getValidatedInt("Введите ID учебника для удаления: ", 1);
 
@@ -162,7 +193,7 @@ void deleteBookByID(sqlite3* db) {
     if (sqlite3_step(stmt) != SQLITE_DONE) {
         std::cerr << "Ошибка удаления: " << sqlite3_errmsg(db) << "\n";
     } else {
-        // Проверяем, была ли реально удалена хотя бы одна строка
+
         if (sqlite3_changes(db) > 0) {
             std::cout << "Учебник с ID " << id << " успешно удален.\n";
         } else {
@@ -178,8 +209,9 @@ void showMenu() {
               << "1. Добавить учебник\n"
               << "2. Показать все учебники\n"
               << "3. Найти учебник по названию\n"
-              << "4. Удалить учебник по ID\n"
-              << "5. Выход\n";
+              << "4. Найти учебник по ISBN\n"
+              << "5. Удалить учебник по ID\n"
+              << "6. Выход\n";
 }
 
 int main() {
@@ -190,7 +222,7 @@ int main() {
     }
     std::cout << "База данных успешно открыта\n\n";
 
-    // Обязательно создаем таблицу при запуске
+    // создаем таблицу при запуске
     createTable(db);
 
     bool running = true;
@@ -202,8 +234,9 @@ int main() {
             case 1: addBook(db); break;
             case 2: showAllBooks(db); break;
             case 3: findBookByTitle(db); break;
-            case 4: deleteBookByID(db); break;
-            case 5: running = false; break;
+            case 4: findBookByISBN(db); break;
+            case 5: deleteBookByID(db); break;
+            case 6: running = false; break;
         }
     }
 
