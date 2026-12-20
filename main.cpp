@@ -1,7 +1,8 @@
 #include <iostream>
 #include <limits>
-#include <sqlite3.h>
+#include "sqlite3.h"
 #include <string>
+#include <windows.h> // добавляем для настройки кодировки консоли
 
 // функция для безопасногочтения целых чисел с валидацией
 int getValidatedInt(const std::string& prompt, int minVal = 1, int maxVal = 1000000) {
@@ -336,6 +337,9 @@ void showMenu() {
 }
 
 int main() {
+    SetConsoleOutputCP(CP_UTF8);
+    SetConsoleCP(CP_UTF8);
+
     sqlite3* db = nullptr;
     if (sqlite3_open("school_books.db", &db) != SQLITE_OK) {
         std::cerr << "Не удалось открыть БД: " << sqlite3_errmsg(db) << "\n";
