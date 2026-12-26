@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>База данных школьных учебников</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-title">База данных школьных учебников</div>
+    <div class="topbar-user">
+      <div class="avatar"></div>
+      <span class="user-name">Гость</span>
+    </div>
+  </header>
+
+  <button id="panel-toggle" class="open-btn" type="button" title="Открыть/закрыть панель">&gt;</button>
+
+  <aside id="left-panel" class="left-panel">
+    <div class="panel-buttons">
+      <button type="button">Кнопка 1</button>
+      <button type="button">Кнопка 2</button>
+      <button type="button">Кнопка 3</button>
+      <button type="button">Кнопка 4</button>
+      <button type="button">Кнопка 5</button>
+      <button type="button">Кнопка 6</button>
+    </div>
+  </aside>
+
+  <main id="content" class="content">
+    <div class="search-row">
+      <div class="search-panel">
+        <div class="search-header">
+          <span>Найти:</span>
+          <select id="logic-op">
+            <option value="AND">Все условия</option>
+            <option value="OR">Любое условие</option>
+          </select>
+        </div>
+        <div id="conditions-box" class="conditions-box"></div>
+        <div class="search-actions">
+          <button id="add-condition" type="button">+ Добавить условие</button>
+          <button id="reset-search" type="button">Сбросить</button>
+          <button id="search-btn" type="button">Искать</button>
+          <span id="search-result" class="search-result"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-wrapper">
+      <div id="table-header" class="table-header"></div>
+      <div id="table-body" class="table-body"></div>
+      <div class="pagination">
+        <span id="pagination-info" class="pagination-info"></span>
+        <div class="pagination-controls">
+          <button id="prev-page" type="button">&lt; страница 1</button>
+          <button id="next-page" type="button">&gt; страница 1</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="/static/script.js"></script>
+</body>
+</html>

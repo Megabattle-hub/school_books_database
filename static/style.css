@@ -1,0 +1,439 @@
+/* ============================================================
+   ВСЕ ЧИСЛОВЫЕ КОНСТАНТЫ ВЁРСТКИ — ЗДЕСЬ.
+   Меняйте значения в :root, не трогая остальной CSS.
+   ============================================================ */
+:root {
+  /* Верхняя панель */
+  --topbar-height: 35px;
+  --topbar-right-width: 150px;
+  --topbar-font-size: 14px;
+
+  /* Кнопка открытия левой панели */
+  --open-btn-size: 25px;
+  --open-btn-top-gap: 10px;      /* край на 10px ниже верхней панели */
+
+  /* Левая панель */
+  --panel-width: 175px;
+  --panel-btn-width: 150px;
+  --panel-btn-top-gap: 15px;
+  --panel-btn-gap: 5px;
+  --panel-btn-height: 30px;
+  --panel-btn-left-gap: 15px;
+
+  /* Поисковая панель */
+  --search-panel-width: 600px;
+  --search-panel-pad: 10px;      /* отступ сверху/снизу панели */
+  --search-panel-top-gap: 10px;  /* отступ от верхней панели */
+  --side-margin: 5px;            /* отступ от панели/экрана */
+  --table-top-gap: 15px;         /* таблица на 15px ниже поиска */
+
+  /* Таблица условий */
+  --cond-vpad: 5px;              /* сверху/снизу таблицы условий */
+  --cond-btn-gap: 4px;           /* отступ после кнопки */
+  --cond-first-col-gap: 10px;    /* отступ до первого столбца */
+  --cond-row-gap: 3px;           /* отступ между строками */
+  --cond-row-height: 10px;       /* стандартная высота строки (min) */
+  --cond-btn-height: 10px;       /* стандартная высота кнопки (min) */
+  --cond-font-size: 11px;
+  --cond-control-height: 18px;   /* реальная высота контролов */
+
+  /* Соотношение длин столбцов таблицы условий */
+  --cond-col-field:  1.0;        /* столбец «Поле»          */
+  --cond-col-op:     0.85;       /* столбец «Оператор»      */
+  --cond-col-values: 2.4;        /* столбец «Значения»      */
+  --cond-col-remove: 0.25;       /* столбец «×» (удалить), есть границы 16-22 px   */
+
+  /* Основная таблица */
+  --table-row-height: 20px;
+  --table-header-height: 20px;
+  --table-font-size: 12px;
+
+  /* Пагинация */
+  --pagination-height: 25px;
+  --pagination-font-size: 12px;
+
+  /* Соотношение длин столбцов (flex-grow) */
+  --col-title: 2.2;
+  --col-author: 1.5;
+  --col-grade: 0.8;
+  --col-subject: 1.4;
+  --col-year: 0.7;
+  --col-pages: 0.9;
+  --col-isbn: 1.6;
+  --col-rating: 0.8;
+
+  /* Динамическое состояние панели: переопределяется через body.panel-open */
+  --panel-right: 0px;
+
+  /* Анимация */
+  --panel-transition: 0.25s ease;
+
+  /* Цвета */
+  --border-color: #c0c0c0;
+  --bg-light: #f5f5f5;
+  --text-color: #222;
+  --accent: #2a6fdb;
+}
+
+body.panel-open {
+  --panel-right: var(--panel-width);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  font-family: Arial, sans-serif;
+  color: var(--text-color);
+}
+
+body { overflow: hidden; }
+
+/* ---------- Верхняя панель ---------- */
+.topbar {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: var(--topbar-height);
+  display: flex;
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-light);
+  z-index: 50;
+}
+
+.topbar-title {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--topbar-font-size);
+  font-weight: bold;
+}
+
+.topbar-user {
+  width: var(--topbar-right-width);
+  border-left: 1px solid var(--border-color); /* «перегородка» */
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+}
+
+.avatar {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ccc;
+  flex-shrink: 0;
+}
+
+.user-name { font-size: 12px; }
+
+/* ---------- Кнопка открытия панели ---------- */
+.open-btn {
+  position: fixed;
+  top: calc(var(--topbar-height) + var(--open-btn-top-gap));
+  left: var(--panel-right);
+  width: var(--open-btn-size);
+  height: var(--open-btn-size);
+  padding: 0;
+  border: 1px solid var(--border-color);
+  background: #fff;
+  cursor: pointer;
+  font-size: 12px;
+  z-index: 60;
+  transition: left var(--panel-transition);
+}
+
+/* ---------- Левая панель ---------- */
+.left-panel {
+  position: fixed;
+  top: var(--topbar-height);
+  left: calc(var(--panel-right) - var(--panel-width));
+  width: var(--panel-width);
+  height: calc(100vh - var(--topbar-height));
+  background: var(--bg-light);
+  border-right: 1px solid var(--border-color);
+  transition: left var(--panel-transition);
+  z-index: 40;
+  padding-top: var(--panel-btn-top-gap);
+}
+
+.panel-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--panel-btn-gap);
+  padding-left: var(--panel-btn-left-gap);
+}
+
+.panel-buttons button {
+  width: var(--panel-btn-width);
+  height: var(--panel-btn-height);
+  font-size: 12px;
+  cursor: pointer;
+  border: 1px solid var(--border-color);
+  background: #fff;
+}
+
+/* ---------- Основная область ---------- */
+.content {
+  position: fixed;
+  top: var(--topbar-height);
+  left: calc(var(--panel-right) + var(--side-margin));
+  right: var(--side-margin);
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  transition: left var(--panel-transition);
+  overflow: hidden;
+}
+
+/* ---------- Строка поиска ---------- */
+.search-row {
+  flex: 0 0 auto;
+  /* padding-left = ширина кнопки, чтобы панель центрировалась
+     между (правая часть кнопки + 5px) и (правый край - 5px) */
+  padding: var(--search-panel-top-gap) 0 0 var(--open-btn-size);
+  display: flex;
+  justify-content: center;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.search-panel {
+  width: var(--search-panel-width);
+  padding: var(--search-panel-pad) 6px;
+  border: 1px solid var(--border-color);
+  background: #fff;
+}
+
+.search-header {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 5px;
+  font-size: 12px;
+}
+
+.search-header select { font-size: 11px; }
+
+.conditions-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cond-row-gap);
+  padding: var(--cond-vpad) 5px var(--cond-vpad) var(--cond-first-col-gap);
+  border: 1px solid var(--border-color);
+}
+
+.condition-row {
+  display: flex;
+  align-items: center;
+  gap: var(--cond-btn-gap);
+  min-height: var(--cond-row-height);
+}
+
+.cond-field,
+.cond-op {
+  font-size: var(--cond-font-size);
+  height: var(--cond-control-height);
+  padding: 0 2px;
+  border: 1px solid var(--border-color);
+  background: #fff;
+  min-width: 0;              /* важно: иначе flex-элемент не сжимается */
+}
+
+.cond-field {
+  flex: var(--cond-col-field) 1 0;
+}
+
+.cond-op {
+  flex: var(--cond-col-op) 1 0;
+}
+
+.cond-values {
+  flex: var(--cond-col-values) 1 0;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+}
+
+.cond-remove {
+  flex: var(--cond-col-remove) 1 0;
+  min-width: 16px;           /* не даём кнопке «×» схлопнуться */
+  max-width: 22px;           /* и не даём разрастись */
+  height: var(--cond-control-height);
+  padding: 0;
+  border: 1px solid var(--border-color);
+  background: #fff;
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.cond-input {
+  flex: 1 1 0;
+  min-width: 0;
+  font-size: var(--cond-font-size);
+  height: var(--cond-control-height);
+  padding: 0 2px;
+  border: 1px solid var(--border-color);
+}
+
+.cond-sep { font-size: var(--cond-font-size); }
+
+.search-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--cond-btn-gap);
+  margin-top: 5px;
+  flex-wrap: wrap;
+}
+
+.search-actions button {
+  min-height: var(--cond-btn-height);
+  font-size: 11px;
+  padding: 2px 6px;
+  border: 1px solid var(--border-color);
+  background: #fff;
+  cursor: pointer;
+}
+
+.search-result {
+  font-size: 11px;
+  margin-left: 4px;
+  color: green;
+}
+
+.search-result.error { color: red; }
+
+/* ---------- Таблица ---------- */
+.table-wrapper {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin-top: var(--table-top-gap);
+}
+
+.table-header {
+  flex: 0 0 auto;
+  display: flex;
+  background: var(--bg-light);
+  border: 1px solid var(--border-color);
+  border-bottom: 2px solid var(--border-color);
+  height: var(--table-header-height);
+}
+
+.header-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: var(--table-font-size);
+  font-weight: bold;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.header-cell:hover { background: #e8e8e8; }
+.sort-arrow { font-size: 10px; }
+
+.table-body {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;            /* колёсико мыши + скроллбар */
+  border-left: 1px solid var(--border-color);
+  border-right: 1px solid var(--border-color);
+}
+
+.table-row {
+  display: flex;
+  height: var(--table-row-height);
+  border-bottom: 1px solid #e0e0e0;
+  align-items: center;
+}
+
+.table-row:hover { background: #f0f8ff; }
+
+.cell {
+  flex: var(--ratio) 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+  padding: 0 4px;
+  font-size: var(--table-font-size);
+}
+
+.header-cell {
+  flex: var(--ratio) 1 0;
+  min-width: 0;
+}
+
+/* Проставляем --ratio каждой колонке по data-field */
+.cell[data-field="title"],
+.header-cell[data-field="title"]   { --ratio: var(--col-title); }
+.cell[data-field="author"],
+.header-cell[data-field="author"]  { --ratio: var(--col-author); }
+.cell[data-field="grade"],
+.header-cell[data-field="grade"]   { --ratio: var(--col-grade); }
+.cell[data-field="subject"],
+.header-cell[data-field="subject"] { --ratio: var(--col-subject); }
+.cell[data-field="year"],
+.header-cell[data-field="year"]    { --ratio: var(--col-year); }
+.cell[data-field="pages"],
+.header-cell[data-field="pages"]   { --ratio: var(--col-pages); }
+.cell[data-field="isbn"],
+.header-cell[data-field="isbn"]    { --ratio: var(--col-isbn); }
+.cell[data-field="rating"],
+.header-cell[data-field="rating"]  { --ratio: var(--col-rating); }
+
+.isbn-link {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.empty-row {
+  text-align: center;
+  padding: 20px;
+  font-size: 12px;
+  color: #888;
+}
+
+/* ---------- Пагинация ---------- */
+.pagination {
+  flex: 0 0 auto;
+  min-height: var(--pagination-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--pagination-font-size);
+  padding: 0 4px;
+  border: 1px solid var(--border-color);
+  border-top: none;
+  background: var(--bg-light);
+}
+
+.pagination-controls {
+  display: flex;
+  gap: 4px;
+}
+
+.pagination-controls button {
+  font-size: var(--pagination-font-size);
+  padding: 0 4px;
+  border: 1px solid var(--border-color);
+  background: #fff;
+  cursor: pointer;
+  line-height: 1.2;
+}
+
+.pagination-controls button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
