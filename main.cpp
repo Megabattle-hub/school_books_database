@@ -180,7 +180,6 @@ void editBookByID(sqlite3* db) {
         if (!exists) { std::cout << "Учебник не найден.\n"; return; }
     }
 
-    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
     std::cout << "Оставьте поле пустым, чтобы НЕ менять его.\n";
 
     struct Change { std::string col; std::string val; bool isInt; };
@@ -361,32 +360,6 @@ void findBookByID(sqlite3* db) {
                   << "Рейтинг: " << sqlite3_column_double(stmt, 8) << "\n\n";
     } else {
         std::cout << "Учебник с таким ID не найден.\n";
-    }
-
-    sqlite3_finalize(stmt);
-}
-void deleteBookByID(sqlite3* db) {
-    int id = getValidatedInt("Введите ID учебника для удаления: ", 1);
-
-    const char* sql = "DELETE FROM Books WHERE ID = ?;";
-    sqlite3_stmt* stmt = nullptr;
-
-    if (sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
-        std::cerr << "Ошибка подготовки запроса: " << sqlite3_errmsg(db) << "\n";
-        return;
-    }
-
-    sqlite3_bind_int(stmt, 1, id);
-
-    if (sqlite3_step(stmt) != SQLITE_DONE) {
-        std::cerr << "Ошибка удаления: " << sqlite3_errmsg(db) << "\n";
-    } else {
-
-        if (sqlite3_changes(db) > 0) {
-            std::cout << "Учебник с ID " << id << " успешно удален.\n";
-        } else {
-            std::cout << "Учебник с ID " << id << " не найден.\n";
-        }
     }
 
     sqlite3_finalize(stmt);

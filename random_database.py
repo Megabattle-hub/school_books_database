@@ -95,47 +95,31 @@ def _random_author(rng: random.Random) -> str:
     i2 = rng.choice(ALLOWED_INITIAL_LETTERS)
     return f"{surname} {i1}.{i2}."
 
-
-def _random_isbn(rng: random.Random, idx: int) -> str:
+def _random_isbn(rng, idx):
     return f"978-5-{rng.randint(10, 99):02d}-{idx:06d}-{rng.randint(0, 9)}"
 
-
-def generate_books(n: int,
-                   seed: int | None = None,
-                   grade_range: tuple[int, int] = (1, 11),
-                   year_range: tuple[int, int] = (1990, 2026),
-                   pages_range: tuple[int, int] = (100, 600)) -> list[dict]:
-    """
-    Генерирует список из n словарей-учебников.
-
-    Название и предмет выбираются парой из TITLE_SUBJECT_PAIRS,
-    поэтому всегда согласованы между собой.
-    """
+def generate_books(n: int, seed=None,
+                   grade_range=(1, 11),
+                   year_range=(1990, 2026),
+                   pages_range=(100, 600)) -> list[dict]:
     if n <= 0:
         return []
-
     rng = random.Random(seed)
-    books: list[dict] = []
-
+    books = []
     for idx in range(1, n + 1):
         title, subject = rng.choice(TITLE_SUBJECT_PAIRS)
         author = _random_author(rng)
-        grade = rng.randint(*grade_range)
-        year = rng.randint(*year_range)
-        pages = rng.randint(*pages_range)
-        isbn = _random_isbn(rng, idx)
-        rating = round(max(rng.uniform(1.0, 10.0), rng.uniform(1.0, 10.0)), 1)
-
         books.append({
             "id": idx,
             "title": title,
             "author": author,
-            "grade": grade,
+            "grade": rng.randint(*grade_range),
             "subject": subject,
-            "year": year,
-            "pages": pages,
-            "isbn": isbn,
-            "rating": rating,
+            "year": rng.randint(*year_range),
+            "pages": rng.randint(*pages_range),
+            "isbn": _random_isbn(rng, idx),
+            "rating_list": [0] * 10,         # будет заполнено при сидировании
+            "image": f"/static/covers/{idx}.jpg",
+            "download": f"/static/downloads/{idx}.pdf",
         })
-
     return books
