@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Учебник — База данных школьных учебников</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/book.css">
+</head>
+<body class="book-page">
+  <header class="topbar">
+    <div class="topbar-title">База данных школьных учебников</div>
+    <div class="topbar-user">
+      <div class="avatar"></div>
+      <span class="user-name">Гость</span>
+    </div>
+  </header>
+
+  <button id="panel-toggle" class="open-btn" type="button" title="Открыть/закрыть панель">&gt;</button>
+
+  <aside id="left-panel" class="left-panel">
+    <div class="panel-buttons">
+      <button type="button">Кнопка 1</button>
+      <button type="button">Кнопка 2</button>
+      <button type="button">Кнопка 3</button>
+      <button type="button">Кнопка 4</button>
+      <button type="button">Кнопка 5</button>
+      <button type="button">Кнопка 6</button>
+    </div>
+  </aside>
+
+  <main class="book-content">
+    <a class="back-link" href="/">← К списку учебников</a>
+    <div id="book-root" class="book-card">
+      <div class="book-loading">Загрузка…</div>
+    </div>
+  </main>
+
+  <script src="/static/book.js"></script>
+</body>
+</html>

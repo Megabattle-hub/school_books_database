@@ -9,3 +9,8 @@
 *.db-wal
 *.db-shm
 school_books.db
+
+# pycache
+__pycache__/
+*.py[cod]
+

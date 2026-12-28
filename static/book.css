@@ -1,0 +1,177 @@
+/* ============================================================
+   ВСЕ ЧИСЛОВЫЕ КОНСТАНТЫ СТРАНИЦЫ КНИГИ — ЗДЕСЬ.
+   ============================================================ */
+:root {
+  /* Контейнер страницы */
+  --book-content-max-width: 1000px;
+  --book-content-pad-top: 20px;
+  --book-content-pad-x: 16px;
+  --book-content-pad-bottom: 40px;
+
+  /* Карточка книги */
+  --book-card-gap: 24px;
+  --book-card-pad: 20px;
+
+  /* Обложка */
+  --book-cover-width: 240px;
+  --book-cover-height: 320px;
+
+  /* Информация */
+  --book-info-min-width: 400px;
+  --book-title-size: 22px;
+  --book-author-size: 14px;
+
+  /* Метаданные */
+  --book-meta-label-width: 140px;
+  --book-meta-row-gap: 6px;
+  --book-meta-col-gap: 12px;
+  --book-meta-font-size: 13px;
+
+  /* Кнопка «Скачать» */
+  --book-btn-pad-y: 8px;
+  --book-btn-pad-x: 18px;
+  --book-btn-font-size: 14px;
+  --book-btn-radius: 4px;
+
+  /* Рейтинг */
+  --rating-value-size: 28px;
+  --rating-max-size: 14px;
+  --rating-votes-size: 12px;
+
+  /* Кнопки оценки */
+  --vote-btn-width: 34px;
+  --vote-btn-height: 30px;
+  --vote-btn-font-size: 13px;
+
+  /* Гистограмма */
+  --histogram-max-width: 420px;
+  --hist-row-gap: 6px;
+  --hist-label-width: 14px;
+  --hist-bar-height: 10px;
+  --hist-count-width: 28px;
+  --hist-font-size: 11px;
+
+  /* Загрузка */
+  --book-loading-pad: 40px;
+}
+
+.book-page { overflow: auto; }
+.book-page .topbar { position: fixed; }
+
+.book-content {
+  max-width: var(--book-content-max-width);
+  margin: 0 auto;
+  padding-top: calc(var(--topbar-height) + var(--book-content-pad-top));
+  padding-right: var(--book-content-pad-x);
+  padding-bottom: var(--book-content-pad-bottom);
+  padding-left: calc(var(--book-content-pad-x) + var(--panel-right));
+  transition: padding-left var(--panel-transition);
+}
+
+.back-link {
+  display: inline-block;
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: var(--accent);
+  text-decoration: none;
+}
+.back-link:hover { text-decoration: underline; }
+
+.book-card {
+  display: flex;
+  gap: var(--book-card-gap);
+  flex-wrap: wrap;
+  background: #fff;
+  border: 1px solid var(--border-color);
+  padding: var(--book-card-pad);
+}
+
+.book-cover { flex: 0 0 var(--book-cover-width); }
+.book-cover img {
+  width: var(--book-cover-width);
+  height: var(--book-cover-height);
+  object-fit: cover;
+  border: 1px solid var(--border-color);
+  background: #f5f5f5;
+}
+
+.book-info { flex: 1 1 var(--book-info-min-width); min-width: 0; }
+.book-info h1 { margin: 0 0 4px; font-size: var(--book-title-size); }
+.book-author { margin: 0 0 16px; color: #555; font-size: var(--book-author-size); }
+
+.book-meta {
+  display: grid;
+  grid-template-columns: var(--book-meta-label-width) 1fr;
+  gap: var(--book-meta-row-gap) var(--book-meta-col-gap);
+  margin: 0 0 16px;
+  font-size: var(--book-meta-font-size);
+}
+.book-meta dt { color: #666; }
+.book-meta dd { margin: 0; }
+
+.book-actions { margin-bottom: 20px; }
+.download-btn {
+  display: inline-block;
+  padding: var(--book-btn-pad-y) var(--book-btn-pad-x);
+  background: var(--accent);
+  color: #fff;
+  border-radius: var(--book-btn-radius);
+  text-decoration: none;
+  font-size: var(--book-btn-font-size);
+}
+.download-btn:hover { opacity: .9; }
+.download-disabled { color: #999; font-size: 13px; }
+
+.book-rating { border-top: 1px solid #e0e0e0; padding-top: 14px; }
+.book-rating h3 { margin: 14px 0 8px; font-size: 14px; }
+.book-rating h4 { margin: 18px 0 8px; font-size: 13px; color: #666; }
+
+.rating-value { font-size: var(--rating-value-size); font-weight: bold; color: var(--accent); }
+.rating-max  { font-size: var(--rating-max-size); font-weight: normal; color: #999; }
+.rating-votes { font-size: var(--rating-votes-size); color: #888; margin-bottom: 4px; }
+
+.vote-buttons { display: flex; gap: 4px; flex-wrap: wrap; }
+.vote-btn {
+  width: var(--vote-btn-width);
+  height: var(--vote-btn-height);
+  border: 1px solid var(--border-color);
+  background: #fff;
+  cursor: pointer;
+  font-size: var(--vote-btn-font-size);
+}
+.vote-btn:hover { background: #eef5ff; border-color: var(--accent); }
+.vote-btn:disabled { opacity: .5; cursor: default; }
+.vote-btn.selected {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+  font-weight: bold;
+}
+.vote-btn.selected:hover { background: var(--accent); }
+
+.vote-hint {
+  margin-top: 8px;
+  font-size: 12px;
+  color: #666;
+}
+
+.histogram { max-width: var(--histogram-max-width); }
+.hist-row {
+  display: flex;
+  align-items: center;
+  gap: var(--hist-row-gap);
+  font-size: var(--hist-font-size);
+  margin-bottom: 3px;
+}
+.hist-label { width: var(--hist-label-width); text-align: right; color: #666; }
+.hist-bar {
+  flex: 1;
+  height: var(--hist-bar-height);
+  background: #f0f0f0;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.hist-fill { display: block; height: 100%; background: var(--accent); }
+.hist-count { width: var(--hist-count-width); text-align: right; color: #666; }
+
+.book-loading { padding: var(--book-loading-pad); text-align: center; color: #888; }
