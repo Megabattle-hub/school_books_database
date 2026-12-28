@@ -29,10 +29,20 @@ def init_db() -> None:
                 Download TEXT DEFAULT ''
             );
         """)
+        # Голоса конкретных пользователей (по токену). UNIQUE → одна оценка на книгу/юзера.
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS Votes (
+                ID INTEGER PRIMARY KEY AUTOINCREMENT,
+                BookID INTEGER NOT NULL,
+                UserToken TEXT NOT NULL,
+                Score INTEGER NOT NULL,
+                UNIQUE(BookID, UserToken)
+            );
+        """)
         conn.commit()
 
 
-# ---------- Rating_list helpers ----------
+# ---------- RatingList helpers ----------
 def _parse_rating_list(text) -> list[int]:
     if not text:
         return [0] * 10
@@ -57,7 +67,7 @@ def _avg_rating(lst: list[int]) -> float:
 
 
 def _row_to_dict(row: sqlite3.Row) -> dict:
-    rl = _parse_rating_list(row["Rating_list"])
+    rl = _parse_rating_list(row["RatingList"])
     return {
         "id": row["ID"],
         "title": row["Title"],
@@ -67,14 +77,15 @@ def _row_to_dict(row: sqlite3.Row) -> dict:
         "year": row["Year"],
         "pages": row["PageCount"] or 0,
         "isbn": row["ISBN"],
-        "rating_list": rl,
+        "RatingList": rl,
+        "rating_list": rl,          # алиас для JS (snake_case)
         "rating": _avg_rating(rl),
         "image": row["Image"] or "",
         "download": row["Download"] or "",
     }
 
 
-# ---------- CRUD (методы, требуемые в задании) ----------
+# ---------- CRUD ----------
 def get_all_books() -> list[dict]:
     with _connect() as conn:
         rows = conn.execute("SELECT * FROM Books ORDER BY ID").fetchall()
@@ -93,7 +104,7 @@ def add_book(*, title, author, grade, subject, year, isbn,
         cur = conn.execute(
             """INSERT INTO Books
                (Title, Author, Grade, Subject, Year, PageCount, ISBN,
-                Rating_list, Image, Download)
+                RatingList, Image, Download)
                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (title, author, int(grade), subject, int(year),
              int(pages) if pages else None, str(isbn),
@@ -106,12 +117,12 @@ def add_book(*, title, author, grade, subject, year, isbn,
 def delete_book_by_id(book_id: int) -> bool:
     with _connect() as conn:
         cur = conn.execute("DELETE FROM Books WHERE ID = ?", (book_id,))
+        conn.execute("DELETE FROM Votes WHERE BookID = ?", (book_id,))
         conn.commit()
         return cur.rowcount > 0
 
 
 def edit_book_by_id(book_id: int, **fields) -> bool:
-    """Обновляет ТОЛЬКО переданные поля, остальные не трогает."""
     allowed = {
         "title": "Title", "author": "Author", "grade": "Grade",
         "subject": "Subject", "year": "Year", "pages": "PageCount",
@@ -132,17 +143,64 @@ def edit_book_by_id(book_id: int, **fields) -> bool:
         return cur.rowcount > 0
 
 
-def rate_book(book_id: int, score: int) -> float | None:
-    """Добавляет +1 к оценке score (1..10). Возвращает новый средний рейтинг."""
+def rate_book(book_id: int, score: int, user_token: str | None = None) -> float | None:
+    """Ставит оценку книге.
+
+    Если передан user_token — у пользователя учитывается ТОЛЬКО одна оценка:
+      • первый голос — добавляется,
+      • повторный — заменяет предыдущий (счётчик старой оценки уменьшается).
+    Если user_token не передан (legacy/seed) — просто инкремент (как раньше).
+    """
     if not isinstance(score, int) or not (1 <= score <= 10):
         raise ValueError("score must be int in 1..10")
+
     with _connect() as conn:
-        row = conn.execute("SELECT Rating_list FROM Books WHERE ID = ?", (book_id,)).fetchone()
+        row = conn.execute("SELECT RatingList FROM Books WHERE ID = ?", (book_id,)).fetchone()
         if not row:
             return None
-        lst = _parse_rating_list(row["Rating_list"])
-        lst[score - 1] += 1
-        conn.execute("UPDATE Books SET Rating_list = ? WHERE ID = ?",
-                     (_serialize_rating_list(lst), book_id))
+
+        lst = _parse_rating_list(row["RatingList"])
+
+        if user_token:
+            existing = conn.execute(
+                "SELECT Score FROM Votes WHERE BookID = ? AND UserToken = ?",
+                (book_id, user_token),
+            ).fetchone()
+            if existing:
+                old_score = existing["Score"]
+                if old_score != score:
+                    lst[old_score - 1] -= 1
+                    lst[score - 1] += 1
+                    conn.execute(
+                        "UPDATE Votes SET Score = ? WHERE BookID = ? AND UserToken = ?",
+                        (score, book_id, user_token),
+                    )
+                # если old == new — ничего не меняем
+            else:
+                conn.execute(
+                    "INSERT INTO Votes (BookID, UserToken, Score) VALUES (?, ?, ?)",
+                    (book_id, user_token, score),
+                )
+                lst[score - 1] += 1
+        else:
+            # legacy-путь (сидирование) — без учёта пользователя
+            lst[score - 1] += 1
+
+        conn.execute(
+            "UPDATE Books SET RatingList = ? WHERE ID = ?",
+            (_serialize_rating_list(lst), book_id),
+        )
         conn.commit()
         return _avg_rating(lst)
+
+
+def get_user_vote(book_id: int, user_token: str | None) -> int | None:
+    """Возвращает оценку конкретного пользователя (или None)."""
+    if not user_token:
+        return None
+    with _connect() as conn:
+        row = conn.execute(
+            "SELECT Score FROM Votes WHERE BookID = ? AND UserToken = ?",
+            (book_id, user_token),
+        ).fetchone()
+    return row["Score"] if row else None

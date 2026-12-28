@@ -70,6 +70,66 @@ panelToggle.addEventListener('click', () => {
 });
 
 // ============================================================
+// Сохранение фильтров в sessionStorage
+// ============================================================
+const FILTER_KEY = 'list_filters';
+
+function saveFilters() {
+  try {
+    sessionStorage.setItem(FILTER_KEY, JSON.stringify({
+      logic: logicOp.value,
+      conditions: readConditions(),
+      sortField,
+      sortDir,
+      currentPage,
+    }));
+  } catch {}
+}
+
+function restoreFilters() {
+  let saved;
+  try { saved = JSON.parse(sessionStorage.getItem(FILTER_KEY)); } catch { return false; }
+  if (!saved || !Array.isArray(saved.conditions)) return false;
+
+  logicOp.value = saved.logic || 'AND';
+
+  conditionsBox.innerHTML = '';
+  if (saved.conditions.length === 0) {
+    conditionsBox.appendChild(createConditionRow());
+  } else {
+    for (const c of saved.conditions) {
+      conditionsBox.appendChild(createConditionRow(c));
+    }
+  }
+
+  sortField = saved.sortField || null;
+  sortDir   = saved.sortDir || 'asc';
+  currentPage = saved.currentPage || 1;
+
+  const active = saved.conditions.filter(c => c.value !== '');
+  if (active.length === 0) {
+    filteredBooks = [...allBooks];
+  } else if ((saved.logic || 'AND') === 'AND') {
+    filteredBooks = allBooks.filter(b => active.every(c => matchCondition(b, c)));
+  } else {
+    filteredBooks = allBooks.filter(b => active.some(c => matchCondition(b, c)));
+  }
+
+  const totalPages = Math.max(1, Math.ceil(filteredBooks.length / CONFIG.pageSize));
+  if (currentPage > totalPages) currentPage = totalPages;
+
+  applySort();
+  render();
+  searchResult.textContent = active.length
+    ? `найдено ${filteredBooks.length} результатов`
+    : '';
+  return true;
+}
+
+// Сохраняем при изменении любого поля/селекта в блоке условий (события всплывают)
+conditionsBox.addEventListener('change', saveFilters);
+conditionsBox.addEventListener('input',  saveFilters);
+// ============================================================
 // Условия поиска
 // ============================================================
 function createConditionRow(initial = {}) {
@@ -150,7 +210,7 @@ function createConditionRow(initial = {}) {
 
   fieldSel.addEventListener('change', rebuildOps);
   opSel.addEventListener('change', rebuildValues);
-  removeBtn.addEventListener('click', () => row.remove());
+  removeBtn.addEventListener('click', () => { row.remove(); saveFilters(); });
 
   row.append(fieldSel, opSel, valuesDiv, removeBtn);
   rebuildOps();
@@ -227,10 +287,12 @@ function doSearch() {
   render();
   searchResult.textContent = `найдено ${filteredBooks.length} результатов`;
   searchResult.classList.remove('error');
+  saveFilters();
 }
 
 document.getElementById('add-condition').addEventListener('click', () => {
   conditionsBox.appendChild(createConditionRow());
+  saveFilters();
 });
 
 document.getElementById('reset-search').addEventListener('click', () => {
@@ -245,6 +307,7 @@ document.getElementById('reset-search').addEventListener('click', () => {
   sortDir = 'asc';
   applySort();
   render();
+  saveFilters();
 });
 
 document.getElementById('search-btn').addEventListener('click', doSearch);
@@ -262,6 +325,7 @@ function handleSort(field) {
   applySort();
   currentPage = 1;
   render();
+  saveFilters();
 }
 
 function applySort() {
@@ -312,15 +376,23 @@ function updateSortIndicators() {
 function renderRow(book) {
   const row = document.createElement('div');
   row.className = 'table-row';
+  row.dataset.bookId = book.id;
+
   for (const col of COLUMNS) {
     const cell = document.createElement('div');
     cell.className = 'cell';
     cell.dataset.field = col.field;
-    if (col.field === 'isbn') {
+
+    if (col.field === 'title') {
+      const a = document.createElement('a');
+      a.className = 'title-link';
+      a.href = `/book/${book.id}`;
+      a.textContent = book.title;
+      cell.appendChild(a);
+    } else if (col.field === 'isbn') {
       const a = document.createElement('a');
       a.className = 'isbn-link';
-      a.href = '#';
-      a.dataset.bookId = book.id;
+      a.href = `/book/${book.id}`;
       a.textContent = book.isbn;
       cell.appendChild(a);
     } else {
@@ -328,6 +400,13 @@ function renderRow(book) {
     }
     row.appendChild(cell);
   }
+
+  // Клик по строке (кроме самой ссылки) — тоже переход на страницу
+  row.addEventListener('click', (e) => {
+    if (e.target.closest('a')) return;
+    location.href = `/book/${book.id}`;
+  });
+
   return row;
 }
 
@@ -370,12 +449,12 @@ function render() {
 // Пагинация
 // ============================================================
 prevBtn.addEventListener('click', () => {
-  if (currentPage > 1) { currentPage--; render(); }
+  if (currentPage > 1) { currentPage--; saveFilters(); render(); }
 });
 
 nextBtn.addEventListener('click', () => {
   const totalPages = Math.max(1, Math.ceil(filteredBooks.length / CONFIG.pageSize));
-  if (currentPage < totalPages) { currentPage++; render(); }
+  if (currentPage < totalPages) { currentPage++; saveFilters(); render(); }
 });
 
 // ============================================================
@@ -387,6 +466,10 @@ fetch('/api/books')
     allBooks = data;
     filteredBooks = [...allBooks];
     renderHeader();
-    render();
-    conditionsBox.appendChild(createConditionRow());
+
+    if (!restoreFilters()) {
+      // Нет сохранённых фильтров — стартуем «с чистого листа»
+      conditionsBox.appendChild(createConditionRow());
+      render();
+    }
   });

@@ -1,37 +1,36 @@
 import os
+import random
 import flask as fl
+import db_interactions as db
 import random_database as rd
 
 app = fl.Flask(__name__)
+ADMIN_TOKEN = os.environ.get("ADMIN_TOKEN", "admin123")
 
-# Тестовые данные. Поля совпадают со схемой SQLite из main.cpp (кроме ID).
-BOOKS = rd.generate_books(n=1067, seed=67) or [
-    {"id": 1,  "title": "Алгебра",          "author": "Иванов И.И.",     "grade": 7,  "subject": "Математика",     "year": 2007, "pages": 200, "isbn": "978-5-09-000001-1", "rating": 8.5},
-    {"id": 2,  "title": "Алгебра",          "author": "Петров П.П.",     "grade": 8,  "subject": "Математика",     "year": 2008, "pages": 250, "isbn": "978-5-09-000002-2", "rating": 7.2},
-    {"id": 3,  "title": "Геометрия",        "author": "Сидоров С.С.",    "grade": 9,  "subject": "Математика",     "year": 2009, "pages": 300, "isbn": "978-5-09-000003-3", "rating": 9.1},
-    {"id": 4,  "title": "Физика",           "author": "Смирнов А.А.",    "grade": 10, "subject": "Физика",         "year": 2010, "pages": 320, "isbn": "978-5-09-000004-4", "rating": 8.0},
-    {"id": 5,  "title": "Химия",            "author": "Кузнецов К.К.",   "grade": 11, "subject": "Химия",          "year": 2011, "pages": 280, "isbn": "978-5-09-000005-5", "rating": 7.5},
-    {"id": 6,  "title": "Русский язык",     "author": "Орлов О.О.",      "grade": 5,  "subject": "Русский язык",   "year": 2012, "pages": 180, "isbn": "978-5-09-000006-6", "rating": 8.2},
-    {"id": 7,  "title": "Литература",       "author": "Толстой Л.Н.",    "grade": 6,  "subject": "Литература",     "year": 2013, "pages": 220, "isbn": "978-5-09-000007-7", "rating": 9.0},
-    {"id": 8,  "title": "История",          "author": "Карамзин Н.М.",   "grade": 7,  "subject": "История",        "year": 2014, "pages": 350, "isbn": "978-5-09-000008-8", "rating": 8.8},
-    {"id": 9,  "title": "Биология",         "author": "Дарвин Ч.",       "grade": 8,  "subject": "Биология",       "year": 2015, "pages": 260, "isbn": "978-5-09-000009-9", "rating": 7.9},
-    {"id": 10, "title": "География",        "author": "Пржевальский Н.", "grade": 9,  "subject": "География",      "year": 2016, "pages": 240, "isbn": "978-5-09-000010-0", "rating": 8.1},
-    {"id": 11, "title": "Английский язык",  "author": "Смит Дж.",        "grade": 5,  "subject": "Английский язык","year": 2017, "pages": 300, "isbn": "978-5-09-000011-1", "rating": 8.3},
-    {"id": 12, "title": "Немецкий язык",    "author": "Мюллер Г.",       "grade": 6,  "subject": "Немецкий язык",  "year": 2018, "pages": 290, "isbn": "978-5-09-000012-2", "rating": 7.4},
-    {"id": 13, "title": "Информатика",      "author": "Гейтс Б.",        "grade": 9,  "subject": "Информатика",    "year": 2005, "pages": 200, "isbn": "978-5-09-000013-3", "rating": 9.5},
-    {"id": 14, "title": "Технология",       "author": "Делай Сам",       "grade": 5,  "subject": "Технология",     "year": 2019, "pages": 150, "isbn": "978-5-09-000014-4", "rating": 7.0},
-    {"id": 15, "title": "ОБЖ",              "author": "Спасатель С.",    "grade": 8,  "subject": "ОБЖ",            "year": 2020, "pages": 170, "isbn": "978-5-09-000015-5", "rating": 6.8},
-    {"id": 16, "title": "Музыка",           "author": "Моцарт В.А.",     "grade": 7,  "subject": "Музыка",         "year": 2006, "pages": 190, "isbn": "978-5-09-000016-6", "rating": 8.6},
-    {"id": 17, "title": "ИЗО",              "author": "Репин И.Е.",      "grade": 6,  "subject": "ИЗО",            "year": 2007, "pages": 160, "isbn": "978-5-09-000017-7", "rating": 8.4},
-    {"id": 18, "title": "Физкультура",      "author": "Здоровяк З.З.",   "grade": 5,  "subject": "Физкультура",    "year": 2008, "pages": 140, "isbn": "978-5-09-000018-8", "rating": 7.7},
-    {"id": 19, "title": "Астрономия",       "author": "Гагарин Ю.А.",    "grade": 10, "subject": "Астрономия",     "year": 2009, "pages": 230, "isbn": "978-5-09-000019-9", "rating": 9.2},
-    {"id": 20, "title": "Обществознание",   "author": "Соловьёв В.С.",   "grade": 11, "subject": "Обществознание", "year": 2010, "pages": 270, "isbn": "978-5-09-000020-0", "rating": 7.8},
-    {"id": 21, "title": "Экономика",        "author": "Смит А.",         "grade": 10, "subject": "Экономика",      "year": 2011, "pages": 310, "isbn": "978-5-09-000021-1", "rating": 8.7},
-    {"id": 22, "title": "Право",            "author": "Конституция",     "grade": 11, "subject": "Право",          "year": 2012, "pages": 350, "isbn": "978-5-09-000022-2", "rating": 8.9},
-    {"id": 23, "title": "Экология",         "author": "Природа",         "grade": 8,  "subject": "Экология",       "year": 2013, "pages": 200, "isbn": "978-5-09-000023-3", "rating": 8.0},
-    {"id": 24, "title": "Черчение",         "author": "Чертилкин Ч.",    "grade": 9,  "subject": "Черчение",       "year": 2014, "pages": 180, "isbn": "978-5-09-000024-4", "rating": 7.6},
-    {"id": 25, "title": "Робототехника",    "author": "Роботов Р.",      "grade": 10, "subject": "Информатика",    "year": 2021, "pages": 250, "isbn": "978-5-09-000025-5", "rating": 9.3},
-]
+
+def _seed_if_empty():
+    db.init_db()
+    if db.get_all_books():
+        return
+    for b in rd.generate_books(n=1067, seed=67):
+        try:
+            bid = db.add_book(
+                title=b["title"], author=b["author"], grade=b["grade"],
+                subject=b["subject"], year=b["year"], pages=b["pages"],
+                isbn=b["isbn"], image=b["image"], download=b["download"],
+            )
+            rng = random.Random(b["id"])
+            for _ in range(rng.randint(0, 30)):
+                db.rate_book(bid, rng.randint(1, 10))
+        except Exception as e:
+            print(f"skip {b['isbn']}: {e}")
+
+
+_seed_if_empty()
+
+
+def _require_admin() -> bool:
+    return fl.request.headers.get("X-Admin-Token", "") == ADMIN_TOKEN
 
 
 @app.route("/")
@@ -39,9 +38,92 @@ def index():
     return fl.send_file(os.path.join(app.root_path, "static", "index.html"))
 
 
+@app.route("/book/<int:book_id>")
+def book_page(book_id):
+    return fl.send_file(os.path.join(app.root_path, "static", "book.html"))
+
+
+@app.route("/admin")
+def admin_page():
+    return fl.send_file(os.path.join(app.root_path, "static", "admin.html"))
+
+
 @app.route("/api/books")
 def api_books():
-    return fl.jsonify(BOOKS)
+    return fl.jsonify(db.get_all_books())
+
+
+@app.route("/api/books/<int:book_id>")
+def api_book(book_id):
+    b = db.get_book_by_id(book_id)
+    if not b:
+        return fl.jsonify({"error": "not found"}), 404
+    user_token = fl.request.headers.get("X-User-Token")
+    b["user_vote"] = db.get_user_vote(book_id, user_token)
+    return fl.jsonify(b)
+
+
+@app.route("/api/books/<int:book_id>/rate", methods=["POST"])
+def api_rate(book_id):
+    data = fl.request.get_json(silent=True) or {}
+    score = data.get("score")
+    if not isinstance(score, int) or not (1 <= score <= 10):
+        return fl.jsonify({"error": "score must be int 1..10"}), 400
+
+    user_token = fl.request.headers.get("X-User-Token") or None
+    avg = db.rate_book(book_id, score, user_token=user_token)
+    if avg is None:
+        return fl.jsonify({"error": "not found"}), 404
+
+    book = db.get_book_by_id(book_id)
+    return fl.jsonify({
+        "id": book_id,
+        "rating": avg,
+        "rating_list": book["RatingList"],           # всегда актуальный
+        "user_vote": db.get_user_vote(book_id, user_token),
+    })
+
+
+@app.route("/api/books", methods=["POST"])
+def api_add():
+    if not _require_admin():
+        return fl.jsonify({"error": "unauthorized"}), 401
+    d = fl.request.get_json(force=True)
+    for k in ("title", "author", "grade", "subject", "year", "isbn"):
+        if not d.get(k):
+            return fl.jsonify({"error": f"missing {k}"}), 400
+    try:
+        bid = db.add_book(
+            title=d["title"], author=d["author"], grade=int(d["grade"]),
+            subject=d["subject"], year=int(d["year"]),
+            pages=int(d.get("pages") or 0), isbn=str(d["isbn"]),
+            image=d.get("image", ""), download=d.get("download", ""),
+        )
+        return fl.jsonify({"id": bid}), 201
+    except Exception as e:
+        return fl.jsonify({"error": str(e)}), 400
+
+
+@app.route("/api/books/<int:book_id>", methods=["PUT", "PATCH"])
+def api_edit(book_id):
+    if not _require_admin():
+        return fl.jsonify({"error": "unauthorized"}), 401
+    d = fl.request.get_json(force=True)
+    fields = {k: d[k] for k in
+              ("title", "author", "grade", "subject", "year", "pages",
+               "isbn", "image", "download") if k in d and d[k] is not None}
+    if not db.edit_book_by_id(book_id, **fields):
+        return fl.jsonify({"error": "not found / nothing to update"}), 404
+    return fl.jsonify(db.get_book_by_id(book_id))
+
+
+@app.route("/api/books/<int:book_id>", methods=["DELETE"])
+def api_delete(book_id):
+    if not _require_admin():
+        return fl.jsonify({"error": "unauthorized"}), 401
+    if not db.delete_book_by_id(book_id):
+        return fl.jsonify({"error": "not found"}), 404
+    return fl.jsonify({"deleted": book_id})
 
 
 if __name__ == "__main__":

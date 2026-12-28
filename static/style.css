@@ -358,6 +358,9 @@ body { overflow: hidden; }
 }
 
 .table-row:hover { background: #f0f8ff; }
+.table-row { cursor: pointer; }
+.title-link { color: inherit; text-decoration: none; }
+.title-link:hover { text-decoration: underline; }
 
 .cell {
   flex: var(--ratio) 1 0;
