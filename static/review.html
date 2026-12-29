@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Проверка предложений — База данных школьных учебников</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/admin.css">
+</head>
+<body class="admin-page review-page">
+  <header class="topbar">
+    <div class="topbar-title">База данных школьных учебников — Проверка предложений</div>
+    <div class="topbar-user">
+      <div class="avatar"></div>
+      <span class="user-name">Гость</span>
+    </div>
+  </header>
+
+  <button id="panel-toggle" class="open-btn" type="button" title="Открыть/закрыть панель">&gt;</button>
+
+  <aside id="left-panel" class="left-panel">
+    <div class="panel-buttons">
+      <button type="button" onclick="location.href='/'">Поиск</button>
+      <button type="button" onclick="location.href='/submit'">Добавить учебник</button>
+      <button type="button">Кнопка 3</button>
+      <button type="button">Кнопка 4</button>
+      <button type="button">Кнопка 5</button>
+      <button type="button">Кнопка 6</button>
+    </div>
+  </aside>
+
+  <main class="admin-content">
+
+    <!-- ============ Авторизация ============ -->
+    <section id="auth-section" class="admin-section auth-section">
+      <h2 class="admin-section-title">Вход в панель администратора</h2>
+      <p class="admin-hint">
+        Введите токен администратора для доступа к проверке предложений.
+        Токен хранится в <code>ADMIN_TOKEN</code> (по умолчанию <code>admin123</code>).
+      </p>
+      <div class="auth-form">
+        <input id="admin-token-input" class="admin-input" type="password"
+               placeholder="Токен администратора" autocomplete="off">
+        <button id="admin-login-btn" class="admin-btn admin-btn-primary" type="button">Войти</button>
+      </div>
+      <div id="auth-error" class="form-error"></div>
+    </section>
+
+    <!-- ============ Основная панель ============ -->
+    <section id="review-main" class="admin-main" hidden>
+
+      <!-- Тулбар -->
+      <div class="admin-toolbar">
+        <button id="back-btn" class="admin-btn" type="button">← Назад в админку</button>
+        <button id="refresh-btn" class="admin-btn" type="button">⟳ Обновить</button>
+        <span class="toolbar-spacer"></span>
+        <button id="logout-btn" class="admin-btn" type="button">Выйти</button>
+      </div>
+
+      <div id="toolbar-status" class="toolbar-status"></div>
+
+      <!-- Фильтры -->
+      <div class="admin-filters">
+        <input id="filter-search" class="admin-input filter-search"
+               type="text" placeholder="Поиск: название, автор, ISBN…">
+        <select id="filter-grade" class="admin-input filter-select">
+          <option value="">Все классы</option>
+        </select>
+        <select id="filter-subject" class="admin-input filter-select">
+          <option value="">Все предметы</option>
+        </select>
+        <span class="filter-group">
+          <label class="filter-label">Год</label>
+          <input id="filter-year-from" class="admin-input filter-num" type="number" placeholder="от">
+          <span class="filter-dash">–</span>
+          <input id="filter-year-to" class="admin-input filter-num" type="number" placeholder="до">
+        </span>
+        <button id="filter-reset" class="admin-btn" type="button">Сбросить</button>
+        <span id="filter-info" class="filter-info"></span>
+      </div>
+
+      <!-- Панель массовых операций -->
+      <div id="bulk-bar" class="bulk-bar" hidden>
+        <span id="bulk-count" class="bulk-count">Выбрано: 0</span>
+        <button id="bulk-approve" class="admin-btn admin-btn-success" type="button">Одобрить выбранные</button>
+        <button id="bulk-reject" class="admin-btn admin-btn-danger" type="button">Отклонить выбранные</button>
+        <button id="bulk-clear" class="admin-btn" type="button">Снять выделение</button>
+      </div>
+
+      <!-- Таблица предложений -->
+      <div class="admin-table-wrapper">
+        <div id="admin-table-header" class="admin-table-header"></div>
+        <div id="admin-table-body" class="admin-table-body">
+          <div class="admin-loading">Загрузка…</div>
+        </div>
+      </div>
+
+      <!-- Пагинация -->
+      <div class="admin-pagination">
+        <span id="admin-pagination-info" class="pagination-info"></span>
+        <div class="pagination-controls">
+          <button id="admin-prev-page" class="admin-btn admin-btn-sm" type="button">&lt; стр. 1</button>
+          <button id="admin-next-page" class="admin-btn admin-btn-sm" type="button">&gt; стр. 1</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ Модальное окно редактирования ============ -->
+    <div id="edit-modal" class="modal" hidden>
+      <div class="modal-backdrop" data-close="1"></div>
+      <div class="modal-content" role="dialog" aria-modal="true">
+        <div class="modal-header">
+          <h3 class="form-title">Редактировать и одобрить</h3>
+          <button type="button" class="modal-close" data-close="1" title="Закрыть">×</button>
+        </div>
+        <form id="edit-form" class="book-form" novalidate>
+          <input type="hidden" name="id">
+          <div class="form-grid">
+            <label class="form-field">
+              <span>Название <em>*</em></span>
+              <input name="title" class="admin-input" required>
+            </label>
+            <label class="form-field">
+              <span>Автор <em>*</em></span>
+              <input name="author" class="admin-input" required>
+            </label>
+            <label class="form-field">
+              <span>Класс <em>*</em></span>
+              <input name="grade" class="admin-input" type="number" min="1" max="11" required>
+            </label>
+            <label class="form-field">
+              <span>Предмет <em>*</em></span>
+              <input name="subject" class="admin-input" required>
+            </label>
+            <label class="form-field">
+              <span>Год издания <em>*</em></span>
+              <input name="year" class="admin-input" type="number" required>
+            </label>
+            <label class="form-field">
+              <span>Страниц</span>
+              <input name="pages" class="admin-input" type="number" min="0">
+            </label>
+            <label class="form-field">
+              <span>ISBN <em>*</em></span>
+              <input name="isbn" class="admin-input" required>
+            </label>
+            <label class="form-field">
+              <span>Обложка (URL)</span>
+              <input name="image" class="admin-input">
+            </label>
+            <label class="form-field">
+              <span>Ссылка на скачивание</span>
+              <input name="download" class="admin-input">
+            </label>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="admin-btn admin-btn-success">Одобрить</button>
+            <button type="button" id="edit-cancel" class="admin-btn">Отмена</button>
+            <span id="edit-error" class="form-error"></span>
+          </div>
+        </form>
+      </div>
+    </div>
+
+  </main>
+
+  <script src="/static/review.js"></script>
+</body>
+</html>

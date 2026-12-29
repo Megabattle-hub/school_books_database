@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Добавить учебник — База данных школьных учебников</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/admin.css">
+</head>
+<body class="admin-page">
+  <header class="topbar">
+    <div class="topbar-title">База данных школьных учебников — Добавить учебник</div>
+    <div class="topbar-user">
+      <div class="avatar"></div>
+      <span class="user-name">Гость</span>
+    </div>
+  </header>
+
+  <button id="panel-toggle" class="open-btn" type="button" title="Открыть/закрыть панель">&gt;</button>
+
+  <aside id="left-panel" class="left-panel">
+    <div class="panel-buttons">
+      <button type="button" onclick="location.href='/'">Поиск</button>
+      <button type="button" onclick="location.href='/submit'">Добавить учебник</button>
+      <button type="button">Кнопка 3</button>
+      <button type="button">Кнопка 4</button>
+      <button type="button">Кнопка 5</button>
+      <button type="button">Кнопка 6</button>
+    </div>
+  </aside>
+
+  <main class="admin-content">
+    <section class="admin-section">
+      <h2 class="admin-section-title">Добавить учебник</h2>
+      <p class="admin-hint">
+        Заполните информацию об учебнике. После отправки он поступит на проверку администратору.
+      </p>
+
+      <form id="submit-form" class="book-form" novalidate>
+        <div class="form-grid">
+          <label class="form-field">
+            <span>Название <em>*</em></span>
+            <input name="title" class="admin-input" required>
+          </label>
+          <label class="form-field">
+            <span>Автор <em>*</em></span>
+            <input name="author" class="admin-input" required>
+          </label>
+          <label class="form-field">
+            <span>Класс <em>*</em></span>
+            <input name="grade" class="admin-input" type="number" min="1" max="11" required>
+          </label>
+          <label class="form-field">
+            <span>Предмет <em>*</em></span>
+            <input name="subject" class="admin-input" required>
+          </label>
+          <label class="form-field">
+            <span>Год издания <em>*</em></span>
+            <input name="year" class="admin-input" type="number" required>
+          </label>
+          <label class="form-field">
+            <span>Страниц</span>
+            <input name="pages" class="admin-input" type="number" min="0">
+          </label>
+          <label class="form-field">
+            <span>ISBN <em>*</em></span>
+            <input name="isbn" class="admin-input" required>
+          </label>
+          <label class="form-field">
+            <span>Обложка (URL)</span>
+            <input name="image" class="admin-input" placeholder="/static/covers/1.jpg">
+          </label>
+          <label class="form-field">
+            <span>Ссылка на скачивание</span>
+            <input name="download" class="admin-input" placeholder="/static/downloads/1.pdf">
+          </label>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="admin-btn admin-btn-success">Отправить на проверку</button>
+          <span id="submit-error" class="form-error"></span>
+        </div>
+      </form>
+
+      <div id="submit-success" class="submit-success" hidden>
+        <p><strong>✅ Учебник отправлен на проверку.</strong></p>
+        <p>Администратор рассмотрит вашу заявку в ближайшее время.</p>
+        <a href="/" class="admin-btn">Вернуться на страницу поиска</a>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/submit.js"></script>
+</body>
+</html>

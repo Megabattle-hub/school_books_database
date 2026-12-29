@@ -1,0 +1,431 @@
+/* ============================================================
+   ВСЕ ЧИСЛОВЫЕ КОНСТАНТЫ СТРАНИЦЫ АДМИНИСТРИРОВАНИЯ — ЗДЕСЬ.
+   ============================================================ */
+:root {
+  /* Контейнер страницы */
+  --admin-content-max-width: 1400px;
+  --admin-content-pad-top: 10px;
+  --admin-content-pad-x: 16px;
+  --admin-content-pad-bottom: 40px;
+
+  /* Секции */
+  --admin-section-gap: 20px;
+  --admin-section-pad: 20px;
+
+  /* Авторизация */
+  --auth-input-width: 280px;
+  --auth-input-height: 34px;
+
+  /* Тулбар */
+  --toolbar-gap: 8px;
+  --toolbar-btn-pad-y: 6px;
+  --toolbar-btn-pad-x: 15px;
+  --toolbar-btn-font-size: 13px;
+  --toolbar-status-min-height: 18px;
+  --toolbar-status-font-size: 12px;
+  --admin-toolbar-pad-left: 20px;   /* отступ слева для тулбара (чтобы не перекрывалась кнопкой панели) */
+
+  /* Фильтры */
+  --filter-gap: 6px;
+  --filter-pad: 10px;
+  --filter-search-width: 240px;
+  --filter-select-width: 150px;
+  --filter-num-width: 72px;
+  --filter-font-size: 12px;
+  --filter-info-font-size: 12px;
+
+  /* Bulk-панель */
+  --bulk-pad-y: 8px;
+  --bulk-pad-x: 12px;
+  --bulk-font-size: 13px;
+  --bulk-gap: 8px;
+
+  /* Форма книги */
+  --form-grid-cols: 3;
+  --form-label-font-size: 12px;
+  --form-input-height: 30px;
+  --form-input-font-size: 13px;
+  --form-gap: 10px;
+  --form-pad: 16px;
+
+  /* Таблица */
+  --admin-table-row-height: 21px;
+  --admin-table-header-height: 30px;
+  --admin-table-font-size: 12px;
+  --admin-checkbox-size: 14px;
+
+  /* Колонки таблицы (flex-grow) */
+  --admin-col-select:  0.35;
+  --admin-col-id:      0.5;
+  --admin-col-title:   2.0;
+  --admin-col-author:  1.4;
+  --admin-col-grade:   0.6;
+  --admin-col-subject: 1.2;
+  --admin-col-year:    0.7;
+  --admin-col-pages:   0.7;
+  --admin-col-isbn:    1.6;
+  --admin-col-rating:  0.7;
+  --admin-col-actions: 1.6;
+
+  /* Кнопки действий в строке */
+  --row-action-btn-pad-y: 2px;
+  --row-action-btn-pad-x: 8px;
+  --row-action-btn-font-size: 11px;
+  --row-action-gap: 4px;
+
+  /* Пагинация */
+  --admin-pagination-height: 15px;
+  --admin-pagination-font-size: 12px;
+
+  /* Модальное окно */
+  --modal-max-width: 680px;
+  --modal-pad: 20px;
+  --modal-z-index: 100;
+
+  /* Доп. цвета */
+  --admin-danger:        #d9534f;
+  --admin-danger-hover:  #c9302c;
+  --admin-success:       #5cb85c;
+  --admin-success-hover: #449d44;
+  --admin-warning:       #f0ad4e;
+  --admin-warning-bg:    #fff3cd;
+  --admin-info:          #31708f;
+  --admin-info-bg:       #d9edf7;
+}
+
+.admin-page { overflow: auto; }
+.admin-page .topbar { position: fixed; }
+
+/* ---------- Контейнер ---------- */
+.admin-content {
+  max-width: var(--admin-content-max-width);
+  margin: 0 auto;
+  padding-top: calc(var(--topbar-height) + var(--admin-content-pad-top));
+  padding-right: var(--admin-content-pad-x);
+  padding-bottom: var(--admin-content-pad-bottom);
+  padding-left: calc(var(--admin-content-pad-x) + var(--panel-right));
+  transition: padding-left var(--panel-transition);
+}
+
+/* ---------- Секции ---------- */
+.admin-section {
+  background: #fff;
+  border: 1px solid var(--border-color);
+  padding: var(--admin-section-pad);
+  margin-bottom: var(--admin-section-gap);
+}
+.admin-section-title { margin: 0 0 12px; font-size: 18px; }
+.admin-hint { margin: 0 0 14px; font-size: 12px; color: #666; }
+.admin-hint code {
+  background: var(--bg-light);
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-size: 11px;
+}
+
+/* ---------- Авторизация ---------- */
+.auth-form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.auth-form .admin-input {
+  width: var(--auth-input-width);
+  height: var(--auth-input-height);
+}
+
+/* ---------- Кнопки ---------- */
+.admin-btn {
+  padding: var(--toolbar-btn-pad-y) var(--toolbar-btn-pad-x);
+  font-size: var(--toolbar-btn-font-size);
+  border: 1px solid var(--border-color);
+  background: #fff;
+  color: var(--text-color);
+  cursor: pointer;
+  border-radius: 2px;
+  line-height: 1.2;
+}
+.admin-btn:hover { background: var(--bg-light); }
+.admin-btn:disabled { opacity: .5; cursor: default; }
+
+.admin-btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.admin-btn-primary:hover { opacity: .9; background: var(--accent); }
+
+.admin-btn-success { background: var(--admin-success); border-color: var(--admin-success); color: #fff; }
+.admin-btn-success:hover { background: var(--admin-success-hover); }
+
+.admin-btn-danger { background: var(--admin-danger); border-color: var(--admin-danger); color: #fff; }
+.admin-btn-danger:hover { background: var(--admin-danger-hover); }
+
+.admin-btn-sm {
+  padding: var(--row-action-btn-pad-y) var(--row-action-btn-pad-x);
+  font-size: var(--row-action-btn-font-size);
+}
+
+/* ---------- Инпуты ---------- */
+.admin-input {
+  height: var(--form-input-height);
+  padding: 0 6px;
+  font-size: var(--form-input-font-size);
+  border: 1px solid var(--border-color);
+  background: #fff;
+  border-radius: 2px;
+  box-sizing: border-box;
+}
+.admin-input:focus {
+  outline: 2px solid rgba(42, 111, 219, 0.25);
+  border-color: var(--accent);
+}
+
+/* ---------- Тулбар ---------- */
+.admin-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--toolbar-gap);
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+  padding-left: var(--admin-toolbar-pad-left);  /* ← отступ от кнопки открытия панели */
+}
+.toolbar-spacer { flex: 1; }
+
+/* ---------- Статус ---------- */
+.toolbar-status {
+  min-height: var(--toolbar-status-min-height);
+  font-size: var(--toolbar-status-font-size);
+  margin-bottom: 6px;
+  color: #666;
+}
+.toolbar-status.status-info    { color: var(--admin-info); }
+.toolbar-status.status-success { color: var(--admin-success-hover); }
+.toolbar-status.status-error   { color: var(--admin-danger); }
+.toolbar-status.status-warning { color: #a06c1c; }
+
+/* ---------- Фильтры ---------- */
+.admin-filters {
+  display: flex;
+  align-items: center;
+  gap: var(--filter-gap);
+  flex-wrap: wrap;
+  padding: var(--filter-pad);
+  background: var(--bg-light);
+  border: 1px solid var(--border-color);
+  margin-bottom: 10px;
+  font-size: var(--filter-font-size);
+}
+.filter-search { width: var(--filter-search-width); }
+.filter-select { width: var(--filter-select-width); }
+.filter-num    { width: var(--filter-num-width); }
+.filter-group  { display: inline-flex; align-items: center; gap: 4px; }
+.filter-label  { color: #555; font-size: var(--filter-font-size); }
+.filter-dash   { color: #888; }
+.filter-info   { color: #666; font-size: var(--filter-info-font-size); margin-left: 4px; }
+
+/* ---------- Bulk-панель ---------- */
+.bulk-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--bulk-gap);
+  padding: var(--bulk-pad-y) var(--bulk-pad-x);
+  margin-bottom: 10px;
+  background: var(--admin-warning-bg);
+  border: 1px solid var(--admin-warning);
+  border-radius: 2px;
+  font-size: var(--bulk-font-size);
+  flex-wrap: wrap;
+}
+.bulk-count { font-weight: bold; }
+
+/* ---------- Форма книги ---------- */
+.book-form-wrapper {
+  background: #fff;
+  border: 1px solid var(--border-color);
+  padding: var(--form-pad);
+  margin-bottom: 12px;
+}
+.form-title { margin: 0 0 12px; font-size: 15px; }
+
+.book-form .form-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--form-grid-cols), 1fr);
+  gap: var(--form-gap) calc(var(--form-gap) * 1.5);
+  margin-bottom: 12px;
+}
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: var(--form-label-font-size);
+  color: #555;
+  min-width: 0;
+}
+.form-field em { color: var(--admin-danger); font-style: normal; }
+.form-field .admin-input { width: 100%; }
+
+.form-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.form-error { font-size: 12px; color: var(--admin-danger); min-height: 1em; }
+
+/* ---------- Таблица ---------- */
+.admin-table-wrapper {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border-color);
+  background: #fff;
+  overflow: hidden;
+}
+.admin-table-header {
+  display: flex;
+  background: var(--bg-light);
+  border-bottom: 2px solid var(--border-color);
+  height: var(--admin-table-header-height);
+  flex: 0 0 auto;
+}
+.admin-table-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  max-height: 60vh;
+}
+.admin-cell {
+  flex: var(--ratio) 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 6px;
+  display: flex;
+  align-items: center;
+  font-size: var(--admin-table-font-size);
+}
+.admin-table-header .admin-cell {
+  justify-content: center;
+  font-weight: bold;
+  cursor: pointer;
+  user-select: none;
+}
+.admin-table-header .admin-cell:hover { background: #e8e8e8; }
+.admin-table-header .admin-cell[data-field="actions"],
+.admin-table-header .admin-cell[data-field="select"] { cursor: default; }
+.admin-table-header .admin-cell[data-field="actions"]:hover,
+.admin-table-header .admin-cell[data-field="select"]:hover { background: transparent; }
+
+.admin-row {
+  display: flex;
+  height: var(--admin-table-row-height);
+  border-bottom: 1px solid #e8e8e8;
+  align-items: center;
+}
+.admin-row:hover { background: #f5faff; }
+.admin-row.selected { background: #eef5ff; }
+
+/* Соотношения колонок */
+.admin-cell[data-field="select"],
+.admin-table-header .admin-cell[data-field="select"]   { --ratio: var(--admin-col-select); justify-content: center; }
+.admin-cell[data-field="id"],
+.admin-table-header .admin-cell[data-field="id"]       { --ratio: var(--admin-col-id); }
+.admin-cell[data-field="title"],
+.admin-table-header .admin-cell[data-field="title"]    { --ratio: var(--admin-col-title); }
+.admin-cell[data-field="author"],
+.admin-table-header .admin-cell[data-field="author"]   { --ratio: var(--admin-col-author); }
+.admin-cell[data-field="grade"],
+.admin-table-header .admin-cell[data-field="grade"]    { --ratio: var(--admin-col-grade); }
+.admin-cell[data-field="subject"],
+.admin-table-header .admin-cell[data-field="subject"]  { --ratio: var(--admin-col-subject); }
+.admin-cell[data-field="year"],
+.admin-table-header .admin-cell[data-field="year"]     { --ratio: var(--admin-col-year); }
+.admin-cell[data-field="pages"],
+.admin-table-header .admin-cell[data-field="pages"]    { --ratio: var(--admin-col-pages); }
+.admin-cell[data-field="isbn"],
+.admin-table-header .admin-cell[data-field="isbn"]     { --ratio: var(--admin-col-isbn); }
+.admin-cell[data-field="rating"],
+.admin-table-header .admin-cell[data-field="rating"]   { --ratio: var(--admin-col-rating); }
+.admin-cell[data-field="actions"],
+.admin-table-header .admin-cell[data-field="actions"]  { --ratio: var(--admin-col-actions); justify-content: center; gap: var(--row-action-gap); }
+
+/* На странице проверки предложений — больше места для трёх кнопок действий */
+.review-page .admin-cell[data-field="actions"] { --ratio: 2.4; }
+
+/* Чекбоксы */
+.admin-checkbox {
+  width: var(--admin-checkbox-size);
+  height: var(--admin-checkbox-size);
+  margin: 0;
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.admin-loading,
+.admin-empty {
+  padding: 30px 20px;
+  text-align: center;
+  color: #888;
+  font-size: 13px;
+}
+
+/* ---------- Пагинация ---------- */
+.admin-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--admin-pagination-height);
+  padding: 4px 6px;
+  border: 1px solid var(--border-color);
+  border-top: none;
+  background: var(--bg-light);
+  font-size: var(--admin-pagination-font-size);
+}
+.pagination-controls { display: flex; gap: 4px; }
+
+/* ---------- Модальное окно ---------- */
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: var(--modal-z-index);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 40px 16px;
+  overflow-y: auto;
+}
+.modal[hidden] { display: none; }
+.modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); }
+.modal-content {
+  position: relative;
+  background: #fff;
+  border: 1px solid var(--border-color);
+  padding: var(--modal-pad);
+  width: 100%;
+  max-width: var(--modal-max-width);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+  border-radius: 3px;
+}
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.modal-close {
+  border: none;
+  background: transparent;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  color: #888;
+  padding: 0 4px;
+}
+.modal-close:hover { color: #000; }
+
+/* ---------- Страница отправки на проверку ---------- */
+.submit-success {
+  padding: 16px;
+  background: var(--admin-info-bg);
+  border: 1px solid var(--admin-info);
+  border-radius: 2px;
+}
+.submit-success p { margin: 0 0 10px; }
+
+/* ---------- Адаптив ---------- */
+@media (max-width: 900px) {
+  .book-form .form-grid { grid-template-columns: repeat(2, 1fr); }
+  .filter-search { width: 100%; }
+  .filter-select { width: calc(50% - var(--filter-gap)); }
+}
+@media (max-width: 600px) {
+  .book-form .form-grid { grid-template-columns: 1fr; }
+  .filter-select { width: 100%; }
+}
